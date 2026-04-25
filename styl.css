@@ -1,0 +1,43 @@
+body{
+    background-image: url(aaa.jpg);
+    overflow: hidden;
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-position: center;
+    min-height: 100vh;
+}
+.projects{
+    justify-content: center;
+    display: grid;
+    margin: 10%;   
+    gap: 200px;
+    grid-template-columns: repeat(2, 1fr);
+    justify-items: center;
+}
+button {
+    width: 500px;
+    height: 200px;
+    font-size: 50px;
+    border-radius: 30px;
+    transition: 0.3s;
+    box-shadow: black 0px 8px 30px;
+    font-family: Arial Black;
+}
+.projects1, .projects2 {
+    display: contents;
+}
+.one-btn{
+   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+.two-btn{
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+.three-btn{
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+}
+.four-btn{
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+}
+button:hover{
+    transform: translateY(-10px);
+}
