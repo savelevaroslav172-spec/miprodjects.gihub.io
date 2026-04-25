@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Geometry Dash - Mini Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', monospace;
+        }
+
+        .game-container {
+            background: #0f0f1a;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,255,255,0.3);
+            cursor: pointer;
+        }
+
+        .info {
+            margin-top: 20px;
+            text-align: center;
+            color: #00ffcc;
+        }
+
+        .score {
+            font-size: 32px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ffcc;
+        }
+
+        .best {
+            font-size: 18px;
+            color: #ffcc00;
+            margin-top: 5px;
+        }
+
+        button {
+            margin-top: 15px;
+            padding: 10px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #00ffcc, #0099ff);
+            color: #1a1a2e;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: 'Courier New', monospace;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0,255,204,0.3);
+        }
+
+        .controls {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #888;
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            color: #ff3366;
+            display: none;
+            z-index: 100;
+            border: 2px solid #ff3366;
+        }
+
+        .game-over h2 {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <canvas id="gameCanvas" width="800" height="400"></canvas>
+        <div class="info">
+            <div class="score">Score: <span id="score">0</span></div>
+            <div class="best">Best: <span id="best">0</span></div>
+            <button onclick="restartGame()">🔄 RESTART</button>
+            <div class="controls">⚡ ПРОБЕЛ или КЛИК - ПРЫЖОК ⚡</div>
+        </div>
+    </div>
+    <div class="game-over" id="gameOver">
+        <h2>💀 GAME OVER 💀</h2>
+        <button onclick="restartGame()">ИГРАТЬ СНОВА</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Игрок
+        const player = {
+            x: 100,
+            y: 300,
+            width: 30,
+            height: 30,
+            velocityY: 0,
+            gravity: 0.8,
+            jumpPower: -12,
+            isJumping: false
+        };
+
+        // Препятствия
+        let obstacles = [];
+        let score = 0;
+        let bestScore = localStorage.getItem('gdBest') || 0;
+        let gameRunning = true;
+        let frameCount = 0;
+        let speed = 5;
+
+        document.getElementById('best').innerText = bestScore;
+
+        // Создание препятствия
+        function createObstacle() {
+            return {
+                x: canvas.width,
+                y: 340,
+                width: 25,
+                height: 40,
+                passed: false
+            };
+        }
+
+        // Прыжок
+        function jump() {
+            if (!gameRunning) return;
+            if (!player.isJumping) {
+                player.velocityY = player.jumpPower;
+                player.isJumping = true;
+            }
+        }
+
+        // Обновление игры
+        function update() {
+            if (!gameRunning) return;
+
+            // Физика игрока
+            player.velocityY += player.gravity;
+            player.y += player.velocityY;
+
+            // Границы
+            if (player.y >= 340) {
+                player.y = 340;
+                player.isJumping = false;
+                player.velocityY = 0;
+            }
+            if (player.y < 0) {
+                player.y = 0;
+                if (player.velocityY < 0) player.velocityY = 0;
+            }
+
+            // Спавн препятствий
+            if (frameCount % 80 === 0 && gameRunning) {
+                obstacles.push(createObstacle());
+            }
+
+            // Движение препятствий
+            for (let i = 0; i < obstacles.length; i++) {
+                obstacles[i].x -= speed;
+
+                // Проверка прохождения
+                if (!obstacles[i].passed && obstacles[i].x + obstacles[i].width < player.x) {
+                    obstacles[i].passed = true;
+                    score++;
+                    document.getElementById('score').innerText = score;
+                    
+                    // Увеличение скорости каждые 10 очков
+                    speed = 5 + Math.floor(score / 20);
+                }
+
+                // Проверка столкновения
+                if (player.x < obstacles[i].x + obstacles[i].width &&
+                    player.x + player.width > obstacles[i].x &&
+                    player.y + player.height > obstacles[i].y) {
+                    gameRunning = true;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        localStorage.setItem('gdBest', bestScore);
+                        document.getElementById('best').innerText = bestScore;
+                    }
+                    document.getElementById('gameOver').style.display = 'block';
+                }
+            }
+
+            // Удаление препятствий за экраном
+            obstacles = obstacles.filter(obs => obs.x + obs.width > 0);
+
+            frameCount++;
+        }
+
+        // Отрисовка
+        function draw() {
+            // Очистка
+            ctx.fillStyle = '#0f0f1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Пол
+            ctx.fillStyle = '#333366';
+            ctx.fillRect(0, 370, canvas.width, 30);
+            ctx.fillStyle = '#4444aa';
+            ctx.fillRect(0, 365, canvas.width, 5);
+
+            // Игрок (квадратик Geometry Dash style)
+            ctx.fillStyle = '#00ffcc';
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#00ffcc';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // Глаз
+            ctx.fillStyle = 'white';
+            ctx.fillRect(player.x + 20, player.y + 10, 8, 8);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(player.x + 22, player.y + 12, 4, 4);
+            
+            ctx.shadowBlur = 0;
+
+            // Препятствия
+            for (let obs of obstacles) {
+                // Градиент для препятствий
+                const grad = ctx.createLinearGradient(obs.x, obs.y, obs.x + obs.width, obs.y + obs.height);
+                grad.addColorStop(0, '#ff3366');
+                grad.addColorStop(1, '#ff6699');
+                ctx.fillStyle = grad;
+                ctx.shadowBlur = 5;
+                ctx.shadowColor = '#ff3366';
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+                
+                // Шипы
+                ctx.fillStyle = '#ff6699';
+                for (let i = 0; i < 3; i++) {
+                    ctx.fillRect(obs.x + 5 + i*5, obs.y - 5, 3, 8);
+                }
+            }
+            ctx.shadowBlur = 0;
+
+            // Частицы при прыжке
+            if (player.isJumping) {
+                ctx.fillStyle = '#00ffcc';
+                for (let i = 0; i < 3; i++) {
+                    ctx.fillRect(player.x - 5 - i*3, player.y + 20, 3, 3);
+                }
+            }
+
+            // Линии скорости
+            ctx.strokeStyle = 'rgba(0,255,204,0.3)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 5; i++) {
+                ctx.beginPath();
+                ctx.moveTo(canvas.width - (frameCount + i*50) % 200, 50 + i*70);
+                ctx.lineTo(canvas.width - (frameCount + i*50) % 200 - 30, 50 + i*70);
+                ctx.stroke();
+            }
+
+            // Текст счета на канвасе
+            ctx.font = 'bold 24px "Courier New"';
+            ctx.fillStyle = '#00ffcc';
+            ctx.shadowBlur = 5;
+            ctx.fillText(score, canvas.width - 80, 50);
+            ctx.font = '12px "Courier New"';
+            ctx.fillStyle = '#888';
+            ctx.fillText('GEOMETRY DASH MINI', 20, 30);
+            ctx.shadowBlur = 0;
+        }
+
+        // Перезапуск
+        function restartGame() {
+            gameRunning = true;
+            score = 0;
+            speed = 5;
+            frameCount = 0;
+            obstacles = [];
+            player.y = 340;
+            player.velocityY = 0;
+            player.isJumping = false;
+            document.getElementById('score').innerText = score;
+            document.getElementById('gameOver').style.display = 'none';
+        }
+
+        // Управление
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                jump();
+            }
+        });
+
+        canvas.addEventListener('click', () => {
+            jump();
+        });
+
+        // Игровой цикл
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>

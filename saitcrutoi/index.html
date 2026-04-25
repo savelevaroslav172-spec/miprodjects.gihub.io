@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>totya</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <h1>Руслан лох</h1>
+
+    <button class="light-btn" onclick="setTheme('light')">☀️ Светлая тема ☀️</button>
+    <button class="dark-btn" onclick="setTheme('dark')">🌙 Темная тема 🌙</button>
+
+    <div class="container">
+    <p>GAZAN</p></div>
+    
+</body>
+
+<button class="secret-btn" onclick="setTheme('photo')"><h5>куки</h5></button>
+  <script>
+        function setTheme(theme) {
+            // Убир аем все классы
+            document.body.classList.remove('light', 'dark', 'photo');
+            // Добавляем нужный класс
+            document.body.classList.add(theme);
+        }
+    </script>
+</html><
